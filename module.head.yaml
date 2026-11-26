@@ -1,0 +1,56 @@
+# The manifest of the einsy driver module (ADR-20261123-sat). The server runs
+# its process and dials each MK3-class printer an endpoint names through it.
+#
+# This file names no namespace. The host derives the namespace from the module
+# path the operator installed.
+
+name: einsy
+title: Original Prusa MK3 over serial
+summary: Drives MK2.5, MK2.5S, MK3 and MK3S printers over USB or the Raspberry Pi header, without PrusaLink.
+codeowner: Prusa Research
+# A driver module serves one printer driver from its own process.
+kind: driver
+version: 0.1.0
+license: OCL v1.1 + Micro v1 + NoSaaS v1 + SWAtt v1
+# The major version of the protocol between this process and the host.
+contract_major: 1
+
+# The calls this module makes on the host: each session's state, and the
+# bytes and progress of an upload.
+require:
+  core-driver.state: "*"
+  core-driver.capabilities: "*"
+  core-driver.ended: "*"
+  core-driver.content: "*"
+  core-driver.progress: "*"
+
+# The spool, where uploaded files wait to be printed, is in the data directory
+# unless the spool option names another folder.
+needs:
+  data: true
+
+# The settings this module reads, with the default of each. README.md has the
+# same table.
+options:
+  - key: spool
+    type: string
+    default: ""
+    summary: The folder uploaded files are kept in, one folder for each printer below it. Empty is the module's data directory.
+  - key: trace
+    type: string
+    default: ""
+    summary: A folder to write every serial line to, one file for each printer. Empty writes none.
+  - key: reset_chip
+    type: string
+    default: /dev/gpiochip0
+    summary: The GPIO character device whose line 22 resets a printer on the Raspberry Pi header.
+
+# A Raspberry Pi runs the server beside the printer. linux_arm is built for
+# ARMv6, so one binary serves every Pi from the Zero W up.
+platforms:
+  - linux_arm
+  - linux_arm64
+  - linux_amd64
+
+# What the host needs of the driver before the module runs: the dialect and
+# the baseline. Write it with `make describe`, never by hand.

@@ -1,0 +1,579 @@
+# The manifest of the einsy driver module (ADR-20261123-sat). The server runs
+# its process and dials each MK3-class printer an endpoint names through it.
+#
+# This file names no namespace. The host derives the namespace from the module
+# path the operator installed.
+
+name: einsy
+title: Original Prusa MK3 over serial
+summary: Drives MK2.5, MK2.5S, MK3 and MK3S printers over USB or the Raspberry Pi header, without PrusaLink.
+codeowner: Prusa Research
+# A driver module serves one printer driver from its own process.
+kind: driver
+version: 0.1.0
+license: OCL v1.1 + Micro v1 + NoSaaS v1 + SWAtt v1
+# The major version of the protocol between this process and the host.
+contract_major: 1
+
+# The calls this module makes on the host: each session's state, and the
+# bytes and progress of an upload.
+require:
+  core-driver.state: "*"
+  core-driver.capabilities: "*"
+  core-driver.ended: "*"
+  core-driver.content: "*"
+  core-driver.progress: "*"
+
+# The spool, where uploaded files wait to be printed, is in the data directory
+# unless the spool option names another folder.
+needs:
+  data: true
+
+# The settings this module reads, with the default of each. README.md has the
+# same table.
+options:
+  - key: spool
+    type: string
+    default: ""
+    summary: The folder uploaded files are kept in, one folder for each printer below it. Empty is the module's data directory.
+  - key: trace
+    type: string
+    default: ""
+    summary: A folder to write every serial line to, one file for each printer. Empty writes none.
+  - key: reset_chip
+    type: string
+    default: /dev/gpiochip0
+    summary: The GPIO character device whose line 22 resets a printer on the Raspberry Pi header.
+
+# A Raspberry Pi runs the server beside the printer. linux_arm is built for
+# ARMv6, so one binary serves every Pi from the Zero W up.
+platforms:
+  - linux_arm
+  - linux_arm64
+  - linux_amd64
+
+# What the host needs of the driver before the module runs: the dialect and
+# the baseline. Write it with `make describe`, never by hand.
+driver:
+  {
+    "dialect": {
+      "needs": "address",
+      "states": {
+        "states": [
+          {
+            "state": "IDLE",
+            "display_name": "Idle",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.start_print",
+              "core.command.set_nozzle_temperature",
+              "core.command.set_bed_temperature",
+              "core.command.send_gcode",
+              "core.command.home",
+              "core.command.move",
+              "core.command.move_z",
+              "core.command.move_e",
+              "core.command.disable_steppers",
+              "core.command.beep",
+              "core.command.load_filament",
+              "core.command.unload_filament",
+              "core.command.mesh_bed_leveling",
+              "core.command.reset_printer",
+              "core.feature.file_upload",
+              "core.command.set_speed",
+              "core.command.set_flow"
+            ]
+          },
+          {
+            "state": "BUSY",
+            "display_name": "Busy",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.reset_printer",
+              "core.feature.file_upload"
+            ]
+          },
+          {
+            "state": "PRINTING",
+            "display_name": "Printing",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.pause_print",
+              "core.command.stop_print",
+              "core.command.set_nozzle_temperature",
+              "core.command.set_bed_temperature",
+              "core.command.set_speed",
+              "core.command.set_flow",
+              "core.feature.file_upload"
+            ]
+          },
+          {
+            "state": "PAUSED",
+            "display_name": "Paused",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.resume_print",
+              "core.command.stop_print",
+              "core.command.set_nozzle_temperature",
+              "core.command.set_bed_temperature",
+              "core.command.set_speed",
+              "core.command.set_flow",
+              "core.feature.file_upload"
+            ]
+          },
+          {
+            "state": "FINISHED",
+            "display_name": "Finished",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.start_print",
+              "core.command.set_nozzle_temperature",
+              "core.command.set_bed_temperature",
+              "core.command.send_gcode",
+              "core.command.home",
+              "core.command.move",
+              "core.command.move_z",
+              "core.command.move_e",
+              "core.command.disable_steppers",
+              "core.command.beep",
+              "core.command.load_filament",
+              "core.command.unload_filament",
+              "core.command.mesh_bed_leveling",
+              "core.command.reset_printer",
+              "core.feature.file_upload",
+              "core.command.set_speed",
+              "core.command.set_flow"
+            ]
+          },
+          {
+            "state": "STOPPED",
+            "display_name": "Stopped",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.start_print",
+              "core.command.set_nozzle_temperature",
+              "core.command.set_bed_temperature",
+              "core.command.send_gcode",
+              "core.command.home",
+              "core.command.move",
+              "core.command.move_z",
+              "core.command.move_e",
+              "core.command.disable_steppers",
+              "core.command.beep",
+              "core.command.load_filament",
+              "core.command.unload_filament",
+              "core.command.mesh_bed_leveling",
+              "core.command.reset_printer",
+              "core.feature.file_upload",
+              "core.command.set_speed",
+              "core.command.set_flow"
+            ]
+          },
+          {
+            "state": "ATTENTION",
+            "display_name": "Attention",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.reset_printer",
+              "core.feature.file_upload"
+            ]
+          },
+          {
+            "state": "ERROR",
+            "display_name": "Error",
+            "accepts": [
+              "core.command.send_state_info",
+              "core.command.reset_printer",
+              "core.feature.file_upload"
+            ]
+          }
+        ],
+        "transitions": [
+          {
+            "from": "IDLE",
+            "to": "PRINTING",
+            "verb": "core.command.start_print"
+          },
+          {
+            "from": "FINISHED",
+            "to": "PRINTING",
+            "verb": "core.command.start_print"
+          },
+          {
+            "from": "STOPPED",
+            "to": "PRINTING",
+            "verb": "core.command.start_print"
+          },
+          {
+            "from": "IDLE",
+            "to": "PRINTING"
+          },
+          {
+            "from": "PRINTING",
+            "to": "PAUSED",
+            "verb": "core.command.pause_print"
+          },
+          {
+            "from": "PRINTING",
+            "to": "PAUSED"
+          },
+          {
+            "from": "PAUSED",
+            "to": "PRINTING",
+            "verb": "core.command.resume_print"
+          },
+          {
+            "from": "PAUSED",
+            "to": "PRINTING"
+          },
+          {
+            "from": "PRINTING",
+            "to": "STOPPED",
+            "verb": "core.command.stop_print"
+          },
+          {
+            "from": "PAUSED",
+            "to": "STOPPED",
+            "verb": "core.command.stop_print"
+          },
+          {
+            "from": "PRINTING",
+            "to": "STOPPED"
+          },
+          {
+            "from": "PAUSED",
+            "to": "STOPPED"
+          },
+          {
+            "from": "PRINTING",
+            "to": "FINISHED"
+          },
+          {
+            "from": "FINISHED",
+            "to": "IDLE"
+          },
+          {
+            "from": "STOPPED",
+            "to": "IDLE"
+          },
+          {
+            "from": "IDLE",
+            "to": "BUSY"
+          },
+          {
+            "from": "BUSY",
+            "to": "IDLE"
+          },
+          {
+            "from": "IDLE",
+            "to": "ATTENTION"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "IDLE"
+          },
+          {
+            "from": "IDLE",
+            "to": "ERROR"
+          },
+          {
+            "from": "BUSY",
+            "to": "ATTENTION"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "BUSY"
+          },
+          {
+            "from": "BUSY",
+            "to": "ERROR"
+          },
+          {
+            "from": "PRINTING",
+            "to": "ATTENTION"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "PRINTING"
+          },
+          {
+            "from": "PRINTING",
+            "to": "ERROR"
+          },
+          {
+            "from": "PAUSED",
+            "to": "ATTENTION"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "PAUSED"
+          },
+          {
+            "from": "PAUSED",
+            "to": "ERROR"
+          },
+          {
+            "from": "FINISHED",
+            "to": "ATTENTION"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "FINISHED"
+          },
+          {
+            "from": "FINISHED",
+            "to": "ERROR"
+          },
+          {
+            "from": "STOPPED",
+            "to": "ATTENTION"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "STOPPED"
+          },
+          {
+            "from": "STOPPED",
+            "to": "ERROR"
+          },
+          {
+            "from": "ERROR",
+            "to": "BUSY"
+          },
+          {
+            "from": "ERROR",
+            "to": "IDLE"
+          },
+          {
+            "from": "ATTENTION",
+            "to": "ERROR"
+          }
+        ]
+      }
+    },
+    "baseline": {
+      "core.command.beep": {
+        "flag": true
+      },
+      "core.command.create_folder": {
+        "flag": true
+      },
+      "core.command.create_folder#path": {
+        "flag": true,
+        "kind": "string",
+        "required": true,
+        "limit": 255,
+        "has_limit": true
+      },
+      "core.command.delete_file": {
+        "flag": true
+      },
+      "core.command.delete_file#path": {
+        "flag": true,
+        "kind": "string",
+        "required": true,
+        "limit": 255,
+        "has_limit": true
+      },
+      "core.command.delete_folder": {
+        "flag": true
+      },
+      "core.command.delete_folder#path": {
+        "flag": true,
+        "kind": "string",
+        "required": true,
+        "limit": 255,
+        "has_limit": true
+      },
+      "core.command.disable_steppers": {
+        "flag": true
+      },
+      "core.command.home": {
+        "flag": true
+      },
+      "core.command.home#axis": {
+        "flag": true,
+        "kind": "string",
+        "supported": [
+          "X",
+          "Y",
+          "Z",
+          "XY",
+          "XZ",
+          "YZ",
+          "XYZ"
+        ]
+      },
+      "core.command.load_filament": {
+        "flag": true
+      },
+      "core.command.mesh_bed_leveling": {
+        "flag": true
+      },
+      "core.command.move": {
+        "flag": true
+      },
+      "core.command.move#feedrate": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 65535,
+        "has_limit": true,
+        "min": 1,
+        "has_min": true,
+        "unit": "mm/min"
+      },
+      "core.command.move#x": {
+        "flag": true,
+        "kind": "number",
+        "unit": "mm"
+      },
+      "core.command.move#y": {
+        "flag": true,
+        "kind": "number",
+        "unit": "mm"
+      },
+      "core.command.move_e": {
+        "flag": true
+      },
+      "core.command.move_e#feedrate": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 65535,
+        "has_limit": true,
+        "min": 1,
+        "has_min": true,
+        "unit": "mm/min"
+      },
+      "core.command.move_e#length": {
+        "flag": true,
+        "kind": "number",
+        "required": true,
+        "unit": "mm"
+      },
+      "core.command.move_z": {
+        "flag": true
+      },
+      "core.command.move_z#distance": {
+        "flag": true,
+        "kind": "number",
+        "required": true,
+        "unit": "mm"
+      },
+      "core.command.move_z#feedrate": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 65535,
+        "has_limit": true,
+        "min": 1,
+        "has_min": true,
+        "unit": "mm/min"
+      },
+      "core.command.pause_print": {
+        "flag": true
+      },
+      "core.command.reset_printer": {
+        "flag": true
+      },
+      "core.command.resume_print": {
+        "flag": true
+      },
+      "core.command.send_file_info": {
+        "flag": true
+      },
+      "core.command.send_file_info#path": {
+        "flag": true,
+        "kind": "string",
+        "required": true,
+        "limit": 255,
+        "has_limit": true
+      },
+      "core.command.send_gcode": {
+        "flag": true
+      },
+      "core.command.send_gcode#gcode": {
+        "flag": true,
+        "kind": "string",
+        "required": true,
+        "limit": 256,
+        "has_limit": true
+      },
+      "core.command.send_info": {
+        "flag": true
+      },
+      "core.command.send_state_info": {
+        "flag": true
+      },
+      "core.command.set_bed_temperature": {
+        "flag": true
+      },
+      "core.command.set_bed_temperature#bed_temperature": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 120,
+        "has_limit": true,
+        "has_min": true,
+        "unit": "celsius"
+      },
+      "core.command.set_flow": {
+        "flag": true
+      },
+      "core.command.set_flow#flow": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 999,
+        "has_limit": true,
+        "min": 20,
+        "has_min": true,
+        "unit": "percent"
+      },
+      "core.command.set_nozzle_temperature": {
+        "flag": true
+      },
+      "core.command.set_nozzle_temperature#nozzle_temperature": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 290,
+        "has_limit": true,
+        "has_min": true,
+        "unit": "celsius"
+      },
+      "core.command.set_speed": {
+        "flag": true
+      },
+      "core.command.set_speed#speed": {
+        "flag": true,
+        "kind": "integer",
+        "required": true,
+        "limit": 999,
+        "has_limit": true,
+        "min": 20,
+        "has_min": true,
+        "unit": "percent"
+      },
+      "core.command.start_print": {
+        "flag": true
+      },
+      "core.command.start_print#path": {
+        "flag": true,
+        "kind": "string",
+        "required": true,
+        "limit": 255,
+        "has_limit": true
+      },
+      "core.command.stop_print": {
+        "flag": true
+      },
+      "core.command.unload_filament": {
+        "flag": true
+      },
+      "core.feature.file_upload": {
+        "flag": true
+      }
+    }
+  }
