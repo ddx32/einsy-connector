@@ -189,7 +189,14 @@ func TestThreeStallsInARowEndTheQueue(t *testing.T) {
 				t.Fatalf("stall: %v", err)
 			}
 
-			got := strings.Count(strings.Join(l.sim.received(), "\n"), "G4 S1")
+			// The last resend crosses the pipe after checkStall returns.
+			var got int
+			for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+				if got = strings.Count(strings.Join(l.sim.received(), "\n"), "G4 S1"); got >= stallsToGiveUp {
+					break
+				}
+			}
+
 			if got != stallsToGiveUp {
 				t.Fatalf("the silent line went out %d times, want %d", got, stallsToGiveUp)
 			}
