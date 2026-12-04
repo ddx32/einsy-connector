@@ -7,11 +7,11 @@
 name: einsy
 title: Original Prusa MK3 over serial
 summary: Drives MK2.5, MK2.5S, MK3 and MK3S printers over USB or the Raspberry Pi header, without PrusaLink.
-codeowner: Prusa Research
+codeowner: Filip Růžička
 # A driver module serves one printer driver from its own process.
 kind: driver
 version: 0.1.0
-license: OCL v1.1 + Micro v1 + NoSaaS v1 + SWAtt v1
+license: GPL-3.0-or-later
 # The major version of the protocol between this process and the host.
 contract_major: 1
 

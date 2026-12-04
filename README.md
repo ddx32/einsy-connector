@@ -1,5 +1,12 @@
 # einsy
 
+> **Unofficial personal project.** This driver is written and maintained by
+> Filip Růžička in a private capacity. It is not made, endorsed, supported or
+> reviewed by Prusa Research a.s. Do not contact Prusa Research support about
+> it; open an issue here instead. "Prusa", "Original Prusa", "PrusaLink" and
+> "Prusa Connect" are trademarks of Prusa Research a.s., used here only to say
+> which printers and software this works with.
+
 A driver module for Original Prusa printers with an Einsy RAMBo board: the
 MK2.5, MK2.5S, MK3 and MK3S. The server runs it on the Raspberry Pi beside the
 printers, and dials each printer an endpoint names through it. No PrusaLink
@@ -56,3 +63,24 @@ GOOS=linux GOARCH=arm make release   # the Raspberry Pi release
 `module.yaml` is `module.head.yaml` with the driver block the code describes
 appended. Edit the head, then run `make describe` to write the whole file
 again.
+
+## License
+
+Copyright (C) 2026 Filip Růžička
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. [`LICENSE`](LICENSE) holds the full text. Anyone who redistributes
+it, changed or not, must keep these copyright and licence notices and credit
+the authors.
+
+The driver ports the serial protocol, patterns and state rules of
+[PrusaLink](https://github.com/prusa3d/Prusa-Link), Copyright (C) Prusa
+Research a.s., which is under the GPL. Each Go file names the PrusaLink file
+it comes from.
+
+The core submodule in `core/`, including the sdk this module builds against,
+belongs to Prusa Research a.s. and is under its own licence, OCL v1.1 + Micro
+v1 + NoSaaS v1 + SWAtt v1 (see `core/LICENSE`). This repository's licence does
+not cover it.
