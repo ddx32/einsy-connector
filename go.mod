@@ -4,7 +4,7 @@
 //
 // It builds against the sdk alone, outside the core's Go module. Until the sdk
 // is tagged with driverwire, the replace below binds it to the core submodule
-// in core/.
+// in .core/, where the marketplace builder checks the core out too.
 module github.com/ddx32/einsy-connector
 
 go 1.26.11
@@ -16,4 +16,4 @@ require (
 
 require gopkg.in/yaml.v3 v3.0.1
 
-replace github.com/prusa3d/prusa-connect/sdk => ./core/sdk
+replace github.com/prusa3d/prusa-connect/sdk => ./.core/sdk

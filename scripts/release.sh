@@ -15,5 +15,5 @@ BUNDLE=bin/bundle
 mkdir -p bin "$BUNDLE"
 cp module.yaml "$BUNDLE"/
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "bin/$BINARY" .
-sh core/extensions/scripts/pack-release.sh "$BUNDLE" "bin/$BINARY" "$OUT"
+sh .core/extensions/scripts/pack-release.sh "$BUNDLE" "bin/$BINARY" "$OUT"
 echo "OK    $OUT"

@@ -19,7 +19,7 @@ directly over its serial line. No PrusaLink is needed in between.
 The driver speaks PrusaLink's serial protocol byte for byte.
 [ADR-20261120-6nt](docs/decisions/20261120-6nt-einsy-printers-are-driven-over-their-serial-line-by-the.md)
 describes what it keeps and where it differs, and
-[ADR-20261123-sat](core/docs/decisions/20261123-sat-a-printer-driver-may-run-in-a-module-process-and-the-host.md)
+[ADR-20261123-sat](.core/docs/decisions/20261123-sat-a-printer-driver-may-run-in-a-module-process-and-the-host.md)
 describes how the server talks to a driver running as an extension.
 
 ## Adding a printer
@@ -54,7 +54,7 @@ panic, the print resumes when the printer asks for it.
 
 ## Building
 
-The Prusa Connect core is a git submodule in `core/`, pinned to the commit
+The Prusa Connect core is a git submodule in `.core/`, pinned to the release
 whose SDK this extension builds against. Clone with
 `git clone --recurse-submodules`, or run `git submodule update --init` in an
 existing clone.
@@ -85,7 +85,7 @@ The driver is a port of the serial protocol, patterns and state handling of
 Research a.s., licensed under the GPL. Each Go file names the PrusaLink file
 it is based on.
 
-The `core/` submodule, including the SDK this extension builds against, belongs
+The `.core/` submodule, including the SDK this extension builds against, belongs
 to Prusa Research a.s. and has its own license, OCL v1.1 + Micro v1 + NoSaaS
-v1 + SWAtt v1 (see `core/LICENSE`). This repository's license does not cover
+v1 + SWAtt v1 (see `.core/LICENSE`). This repository's license does not cover
 it.

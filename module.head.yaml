@@ -45,8 +45,8 @@ options:
     default: /dev/gpiochip0
     summary: The GPIO character device whose line 22 resets a printer on the Raspberry Pi header.
 
-# A Raspberry Pi runs the server beside the printer. linux_arm is built for
-# ARMv6, so one binary serves every Pi from the Zero W up.
+# A Raspberry Pi runs the server beside the printer. The marketplace builds
+# linux_arm with Go's default GOARM=7, so it needs a Pi 2, a Zero 2 W or newer.
 platforms:
   - linux_arm
   - linux_arm64

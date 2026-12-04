@@ -1,0 +1,24 @@
+# Publishes a GitHub release to the Prusa Plugin Marketplace. The marketplace's
+# builder builds the extension from this commit, signs it with the key in the
+# release environment and uploads it with the source for review. A pre-release
+# goes to the beta channel.
+name: Publish to Plugin Marketplace
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    uses: prusa3d/prusa-connect-marketplace-publish/.github/workflows/publish.yml@v1
+    with:
+      path: .
+      # The builder clones Prusa Connect at this tag into .core/, where go.mod
+      # replaces the sdk with it. Keep it the tag the .core submodule pins.
+      core-ref: v0.1.0-beta.3
+    secrets:
+      PRUSA_CONNECT_EXTENSION_SIGNING_KEY: ${{ secrets.PRUSA_CONNECT_EXTENSION_SIGNING_KEY }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write

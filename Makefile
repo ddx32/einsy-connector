@@ -1,9 +1,9 @@
-# The gates of the einsy driver module. The core is the submodule in core/, and
+# The gates of the einsy driver module. The core is the submodule in .core/, and
 # every target builds against the commit it pins. Clone with
 # `git clone --recurse-submodules`, or run `git submodule update --init`.
 
 SHELL := /bin/sh
-CORE := core
+CORE := .core
 GOLANGCI_VERSION = $(shell sed -n 's/^GOLANGCI_VERSION = //p' $(CORE)/Makefile)
 GOLANGCI_LINT ?= $(shell go env GOPATH)/bin/golangci-lint
 
@@ -13,7 +13,7 @@ help: ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 16
 
 core: ## fail early when the core submodule is not checked out
-	@test -f $(CORE)/go.mod || { echo "core/ is empty. Run: git submodule update --init"; exit 1; }
+	@test -f $(CORE)/go.mod || { echo ".core/ is empty. Run: git submodule update --init"; exit 1; }
 
 check: lint test ## everything a change must pass
 
