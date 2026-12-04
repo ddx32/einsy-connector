@@ -5,7 +5,7 @@
 # path the operator installed.
 
 name: einsy
-title: Original Prusa MK3 over serial
+title: Einsy RAMBo Connector (MK3S)
 summary: Drives MK2.5, MK2.5S, MK3 and MK3S printers over USB or the Raspberry Pi header, without PrusaLink.
 codeowner: Filip Růžička
 # A driver module serves one printer driver from its own process.
