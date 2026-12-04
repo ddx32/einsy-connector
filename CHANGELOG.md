@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+Ported from PrusaLink:
+
+- An MK3 with the MMU enabled on firmware 3.13 or newer (type 30300) is no
+  longer refused as unsupported.
+- A power cut while the power panic file is written no longer leaves it empty
+  or half written.
+- A power panic file that does not read is deleted, at start-up and when a
+  recovery fails on it.
+- Speed, flow and temperatures are refused while the printer is busy, waits
+  for the user or has failed, and a nozzle target below 170 °C is refused
+  during a print.
+
 ## 0.1.0 - 2026-11-23
 
 ### Added

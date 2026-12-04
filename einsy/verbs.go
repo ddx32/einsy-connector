@@ -38,14 +38,17 @@ const (
 // ceilings (HEATER_0_MAXTEMP 305 less its 15 degree margin, BED_MAXTEMP 125
 // less 5), the rest are xbuddy's.
 const (
-	maxNozzleTemp    = 290
-	maxBedTemp       = 120
-	minPercentFactor = 20
-	maxPercentFactor = 999
-	minFeedrate      = 1
-	maxFeedrate      = 65535
-	maxRawGCode      = 256
-	maxPathLength    = 255
+	maxNozzleTemp = 290
+	maxBedTemp    = 120
+	// minPrintingNozzleTemp is the lowest nozzle target while printing,
+	// PrusaLink's min_temp_nozzle_e; below it the firmware stops extruding.
+	minPrintingNozzleTemp = 170
+	minPercentFactor      = 20
+	maxPercentFactor      = 999
+	minFeedrate           = 1
+	maxFeedrate           = 65535
+	maxRawGCode           = 256
+	maxPathLength         = 255
 )
 
 // The argument names, as the vocabulary spells them.
@@ -277,6 +280,31 @@ func gcodeNotAllowed(payload, word, reason string) error {
 }
 
 // refused is a command the printer would not take, in the printer's words.
+// setValueRefusal is PrusaLink's SetValue checks on the speed, flow and
+// temperature verbs: not while the printer is busy, waits for the user or has
+// failed, and the nozzle not below minPrintingNozzleTemp during a print. It is
+// empty when the verb may run.
+func setValueRefusal(cmd connectorapi.Command, state connectorapi.StateName) string {
+	switch cmd.Verb {
+	case VerbSetSpeed, VerbSetFlow, VerbSetNozzleTemp, VerbSetBedTemp:
+	default:
+		return ""
+	}
+
+	switch state {
+	case stateBusy, stateAttention, stateError:
+		return fmt.Sprintf("Can't set the value while in %s state.", state)
+	case statePrinting:
+		// The host checked the argument is an integer.
+		if t, err := strconv.Atoi(cmd.Args[argNozzle]); err == nil && cmd.Verb == VerbSetNozzleTemp &&
+			t < minPrintingNozzleTemp {
+			return fmt.Sprintf("Can't set the nozzle below %d while printing.", minPrintingNozzleTemp)
+		}
+	}
+
+	return ""
+}
+
 func refused(reason string) connectorapi.Result {
 	return connectorapi.Result{OK: false, FaultCode: connectorapi.CommandRefused.Code().String(), MachineReason: reason}
 }

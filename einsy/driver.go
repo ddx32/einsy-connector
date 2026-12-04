@@ -65,7 +65,7 @@ func (d *Driver) Baseline() connectorapi.Set { return baseline() }
 func (d *Driver) Connect(
 	ctx context.Context, endpoint connectorapi.Endpoint, profile connectorapi.Set,
 ) (connectorapi.Session, error) {
-	if err := waitAfterPowerPanic(ctx, ppFile(d.cfg.Spool, endpoint.Address)); err != nil {
+	if err := waitAfterPowerPanic(ctx, ppFile(d.cfg.Spool, endpoint.Address), d.log); err != nil {
 		return nil, err
 	}
 

@@ -572,3 +572,75 @@ func TestAPowerPanicIsRecoveredFromTheLineThePrinterSaved(t *testing.T) {
 		t.Fatalf("the finished print left its power panic file: %v", err)
 	}
 }
+
+func TestTheMK3WithTheMMUOnSinceFirmware313IsAnMK3(t *testing.T) {
+	var p probed
+	if err := p.read("30300"); err != nil || p.model != "MK3" {
+		t.Fatalf("type 30300 reads as %q, %v", p.model, err)
+	}
+}
+
+func TestAnInvalidPowerPanicFileIsDeletedAndNotWaitedOut(t *testing.T) {
+	for _, raw := range []string{"", "{trunc", "null", "{}", "[1]"} {
+		file := t.TempDir() + "/pp.json"
+		if err := os.WriteFile(file, []byte(raw), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		took := time.Now()
+		if err := waitAfterPowerPanic(t.Context(), file, slog.New(slog.DiscardHandler)); err != nil {
+			t.Fatal(err)
+		}
+
+		if time.Since(took) > time.Second {
+			t.Errorf("%q was waited out", raw)
+		}
+
+		if _, err := os.Stat(file); !os.IsNotExist(err) {
+			t.Errorf("%q was kept: %v", raw, err)
+		}
+	}
+}
+
+func TestAPowerPanicFileIsReplacedWhole(t *testing.T) {
+	r := newRig(t)
+	r.s.writePowerPanic(ppData{FilePath: "local/a.gcode"})
+	r.s.writePowerPanic(ppData{FilePath: "local/b.gcode"})
+
+	file := ppFile(r.s.opts.spool, r.s.opts.path)
+	if data, err := readPowerPanic(file); err != nil || data.FilePath != "local/b.gcode" {
+		t.Fatalf("the file holds %+v, %v", data, err)
+	}
+
+	if _, err := os.Stat(file + ".tmp"); !os.IsNotExist(err) {
+		t.Fatalf("the write left its temporary file: %v", err)
+	}
+}
+
+func TestSetValueIsRefusedAsPrusaLinkRefusesIt(t *testing.T) {
+	nozzle := func(v string) connectorapi.Command {
+		return connectorapi.Command{Verb: VerbSetNozzleTemp, Args: map[string]string{argNozzle: v}}
+	}
+	speed := connectorapi.Command{Verb: VerbSetSpeed, Args: map[string]string{argSpeed: "100"}}
+	home := connectorapi.Command{Verb: VerbHome}
+
+	for _, c := range []struct {
+		cmd    connectorapi.Command
+		state  connectorapi.StateName
+		refuse bool
+	}{
+		{nozzle("150"), statePrinting, true},
+		{nozzle("170"), statePrinting, false},
+		{nozzle("0"), stateIdle, false},
+		{nozzle("0"), statePaused, false},
+		{speed, statePrinting, false},
+		{speed, stateBusy, true},
+		{speed, stateAttention, true},
+		{speed, stateError, true},
+		{home, stateBusy, false}, // not a set-value verb
+	} {
+		if got := setValueRefusal(c.cmd, c.state); (got != "") != c.refuse {
+			t.Errorf("%s %v in %s: %q, want refused %v", c.cmd.Verb, c.cmd.Args, c.state, got, c.refuse)
+		}
+	}
+}

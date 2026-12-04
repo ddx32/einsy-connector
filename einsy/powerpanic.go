@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"log/slog"
 	"os"
 	"path"
 	"path/filepath"
@@ -53,15 +55,47 @@ func ppFile(spool, address string) string {
 
 // waitAfterPowerPanic is power_panic_delay: a printer on USB that lost power
 // mid-print is given time to move before the port's DTR resets it.
-func waitAfterPowerPanic(ctx context.Context, file string) error {
-	var data ppData
+func waitAfterPowerPanic(ctx context.Context, file string, log *slog.Logger) error {
+	data, err := readPowerPanic(file)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			log.WarnContext(ctx, "einsy: ignoring the power panic file", "err", err)
+		}
 
-	// No file, or one that does not read, is no power panic to wait out.
-	if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &data) == nil && !data.UsingRPiPort {
-		return sleep(ctx, ppMovesDelay)
+		return nil
 	}
 
-	return nil
+	if data.UsingRPiPort {
+		return nil
+	}
+
+	return sleep(ctx, ppMovesDelay)
+}
+
+// readPowerPanic is PrusaLink's load_pp_data. A file that is there but does
+// not read as one, such as one a power cut left empty, is deleted, so it is in
+// the way of neither the next start nor the next print.
+func readPowerPanic(file string) (ppData, error) {
+	var data ppData
+
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		return data, err
+	}
+
+	err = json.Unmarshal(raw, &data)
+	if err == nil && data.FilePath == "" {
+		err = errors.New("it names no file") // null, {} and the like
+	}
+
+	if err != nil {
+		err = fmt.Errorf("%s is invalid: %w", file, err)
+		if rmErr := os.Remove(file); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) {
+			err = errors.Join(err, rmErr)
+		}
+	}
+
+	return data, err
 }
 
 // onNumberChanged is FilePrinter.serial_message_number_changed: an M110 went
@@ -91,9 +125,12 @@ func (s *Session) writePowerPanic(data ppData) {
 		return
 	}
 
+	// A new file replaces the old one, so a power cut during the write leaves
+	// the old file whole instead of an empty or half-written one.
 	file := ppFile(s.opts.spool, s.opts.path)
+	tmp := file + ".tmp"
 
-	f, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fileMode)
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fileMode)
 	if err != nil {
 		s.log.Warn("einsy: no power panic file", "err", err)
 
@@ -103,7 +140,12 @@ func (s *Session) writePowerPanic(data ppData) {
 	_, err = f.Write(raw)
 	err = errors.Join(err, f.Sync(), f.Close())
 
+	if err == nil {
+		err = os.Rename(tmp, file)
+	}
+
 	if err != nil {
+		_ = os.Remove(tmp) // a failed write leaves nothing behind
 		s.log.Warn("einsy: no power panic file", "err", err)
 	}
 }
@@ -167,13 +209,8 @@ func (s *Session) onRecoveryReady(match) {
 
 // recover is PPRecovery.
 func (s *Session) recover(ctx context.Context) error {
-	raw, err := os.ReadFile(ppFile(s.opts.spool, s.opts.path))
+	data, err := readPowerPanic(ppFile(s.opts.spool, s.opts.path))
 	if err != nil {
-		return errNoRecovery
-	}
-
-	var data ppData
-	if err = json.Unmarshal(raw, &data); err != nil {
 		return fmt.Errorf("%w: %w", errNoRecovery, err)
 	}
 

@@ -466,6 +466,10 @@ func (s *Session) Do(ctx context.Context, cmd connectorapi.Command) (connectorap
 		return connectorapi.Result{OK: true}, s.DeleteFolder(ctx, cmd.Args[argPath])
 	}
 
+	if reason := setValueRefusal(cmd, s.state()); reason != "" {
+		return refused(reason), nil
+	}
+
 	lines, err := gcodeFor(cmd)
 	if err != nil {
 		return connectorapi.Result{}, err

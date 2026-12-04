@@ -18,12 +18,13 @@ const (
 )
 
 // printerTypes are the answers to M862.2 Q, PrusaLink's PRINTER_TYPES. The
-// 20xxx codes are the same printers with the MMU2S, 30302 the MK3S with the
-// MMU3.
+// five-digit codes come while the MMU is enabled: 2xxxx from the MK2.5 and
+// MK2.5S, and from the MK3 and MK3S before firmware 3.13; 3xxxx from the MK3
+// and MK3S since 3.13.
 var printerTypes = map[int]string{
 	250: "MK2.5", 20250: "MK2.5",
 	252: "MK2.5S", 20252: "MK2.5S",
-	300: "MK3", 20300: "MK3",
+	300: "MK3", 20300: "MK3", 30300: "MK3",
 	302: "MK3S", 20302: "MK3S", 30302: "MK3S",
 }
 
