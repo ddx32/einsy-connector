@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/ddx32/prusa-connect-local-einsy/einsy"
+	"github.com/ddx32/einsy-connector/einsy"
 
 	"github.com/prusa3d/prusa-connect/sdk/connectorapi"
 	"github.com/prusa3d/prusa-connect/sdk/driverwire"

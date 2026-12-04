@@ -5,7 +5,7 @@
 // It builds against the sdk alone, outside the core's Go module. Until the sdk
 // is tagged with driverwire, the replace below binds it to the core submodule
 // in core/.
-module github.com/ddx32/prusa-connect-local-einsy
+module github.com/ddx32/einsy-connector
 
 go 1.26.11
 
