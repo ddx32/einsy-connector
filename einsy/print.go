@@ -182,6 +182,10 @@ func (s *Session) startPrint(ctx context.Context, p string) (connectorapi.Result
 			return connectorapi.Result{}, err
 		}
 
+		if err := refuseControl(p); err != nil {
+			return connectorapi.Result{}, err
+		}
+
 		return s.startSDPrint(ctx, p)
 	}
 

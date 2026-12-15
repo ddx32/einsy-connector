@@ -10,7 +10,7 @@ summary: Drives MK2.5, MK2.5S, MK3 and MK3S printers over USB or the Raspberry P
 codeowner: Filip Růžička
 # A driver module serves one printer driver from its own process.
 kind: driver
-version: 0.1.0
+version: 0.1.1
 license: GPL-3.0-or-later
 # The major version of the protocol between this process and the host.
 contract_major: 1

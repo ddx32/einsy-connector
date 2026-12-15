@@ -462,6 +462,27 @@ func TestTheSDCardListsByLongNameAndPrintsByShort(t *testing.T) {
 	}
 }
 
+func TestACardPathWithAControlCharacterIsRefused(t *testing.T) {
+	r := newRig(t)
+
+	for _, p := range []string{"sd/a.gco\nD3 Ax0D05 C4 X00", "sd/a.gco\rM28 evil.g", "sd/a\x00.gco", "sd/a\x7f.gco"} {
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		res, err := r.s.Do(ctx, connectorapi.Command{Verb: VerbStartPrint, Args: map[string]string{argPath: p}})
+
+		cancel()
+
+		if err == nil || res.OK {
+			t.Errorf("start %q: %+v, %v", p, res, err)
+		}
+	}
+
+	for _, line := range r.sim.ran() {
+		if strings.HasPrefix(line, "M23") {
+			t.Fatalf("the printer was sent %q", line)
+		}
+	}
+}
+
 func TestAFATTimeReadsAsPrusaLinkReadsIt(t *testing.T) {
 	// PrusaLink's doctest: 0x66a4d55 is 1983-03-10 09:42:42.
 	if got := fatTime(0x66a4d55); !got.Equal(time.Date(1983, 3, 10, 9, 42, 42, 0, time.UTC)) {

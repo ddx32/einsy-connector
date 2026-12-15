@@ -242,6 +242,21 @@ func (s *Session) listSD(p string) (connectorapi.Listing, error) {
 	return connectorapi.Listing{}, listingRefused(p, errNoSuchFile)
 }
 
+// refuseControl refuses a card path with a control character. The path goes
+// out in the M23 line, where a newline would end the instruction and a CR
+// would end it on the printer, so whatever came after would run as a line of
+// its own, past the words rawGCode refuses.
+func refuseControl(p string) error {
+	for i := range len(p) {
+		if c := p[i]; c < ' ' || c == 0x7f {
+			return connectorapi.PathNotAllowed.New("the path holds a control character").
+				With(fault.StringParam("path", p))
+		}
+	}
+
+	return nil
+}
+
 // startSDPrint is StartPrint for a file on the card: M23 with the short
 // name, lower case, then M24.
 func (s *Session) startSDPrint(ctx context.Context, p string) (connectorapi.Result, error) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 - 2026-12-15
+
+### Fixed
+
+- A print from the SD card whose path holds a control character is refused.
+  A newline in it crashed the driver, and a CR split the M23 line on the
+  printer, so the rest ran as a line of its own past the refused gcode words.
+
 ## 0.1.0 - 2026-12-04
 
 ### Added
